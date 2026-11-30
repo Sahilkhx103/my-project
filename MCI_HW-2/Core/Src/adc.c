@@ -89,7 +89,7 @@ uint8_t ADC1_ReadSample(uint16_t *sample_out)
     if (head == tail) {
         return 0U;
     }
-    *sample_out = rx_buf[tail];
+    *sample_out  = rx_buf[tail];
     tail = (tail + 1U) & ADC_BUF_MASK;
     return 1U;
 }
