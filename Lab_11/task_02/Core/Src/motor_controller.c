@@ -2,7 +2,7 @@
 #include <math.h>
 
 extern TIM_HandleTypeDef htim4;
-#define MOTOR_MIN_PWM 400U
+#define MOTOR_MIN_PWM 0U
 
 void Motor_Init(void) {
     HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1);
