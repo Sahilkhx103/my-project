@@ -8,23 +8,23 @@ imuData.reset_input_buffer()  # Discard stale bytes buffered before launch
 plt.ion()
 
 accAngles = []
-gyroRates = []
 filteredAngles = []
+pidOutputs = []
 time_s = []
 cnt = 0.0
-dt = 0.02 
+dt = 0.05  # Matches 20 Hz UART transmission rate in main.c (200 Hz / 10)
 
 # === Plotting Function ===
 def makeFig():
     plt.clf()
-    plt.title('Live IMU Complementary Filter Data')
+    plt.title('Live Self-Balancing Telemetry')
     plt.grid(True)
     plt.xlabel('Time (s)')
-    plt.ylabel('Angle (deg) / Angular Rate (deg/s)')
+    plt.ylabel('Angle (deg) / PID Output (%)')
     plt.ylim(-120, 120)
-    plt.plot(time_s, accAngles, 'r.-', label='Accel Angle (deg)')
-    plt.plot(time_s, gyroRates, 'g.-', label='Gyro Rate Y (deg/s)')
-    plt.plot(time_s, filteredAngles, 'b-', linewidth=2, label='Filtered Angle (deg)')
+    plt.plot(time_s, accAngles, 'r.-', label='Raw Accel Angle (deg)')
+    plt.plot(time_s, filteredAngles, 'g-', linewidth=2, label='Filtered Tilt Angle (deg)')
+    plt.plot(time_s, pidOutputs, 'b-', linewidth=1.5, label='PID Motor Output (%)')
     plt.legend(loc='upper left')
 
 # === Main Loop ===
@@ -41,16 +41,16 @@ while True:
 
             if len(values) == 3:
                 accAngles.append(float(values[0]))
-                gyroRates.append(float(values[1]))
-                filteredAngles.append(float(values[2]))
+                filteredAngles.append(float(values[1]))
+                pidOutputs.append(float(values[2]))
                 time_s.append(cnt)
                 cnt += dt
                 updated = True
 
                 if len(accAngles) > 200:
                     accAngles.pop(0)
-                    gyroRates.pop(0)
                     filteredAngles.pop(0)
+                    pidOutputs.pop(0)
                     time_s.pop(0)
 
         # Redraw only once after catching up to the latest sample

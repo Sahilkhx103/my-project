@@ -5,7 +5,8 @@ extern SPI_HandleTypeDef hspi1;
 static float gyro_y_offset = 0.0f;
 
 void Gyro_Init(void) {
-    uint8_t gyro_init_tx[2] = {0x20, 0x0F};
+    // uint8_t gyro_init_tx[2] = {0x20, 0x0F};
+    uint8_t gyro_init_tx[2] = {0x20, 0xCF};  // 760 Hz ODR, 30 Hz cutoff, XYZ on //replaced
 
     HAL_GPIO_WritePin(GPIOE, GPIO_PIN_3, GPIO_PIN_RESET);
     HAL_SPI_Transmit(&hspi1, gyro_init_tx, 2, 100);

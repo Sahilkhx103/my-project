@@ -21,6 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include "accelerometer.h"
@@ -85,11 +86,38 @@ volatile float shared_tilt_angle = 0.0f;
 volatile float shared_pid_output = 0.0f;
 volatile uint8_t display_flag = 0;
 
+// void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+//     if (htim->Instance == TIM2) {
+//         static uint16_t uart_counter = 0;
+//         static uint16_t led_cnt = 0;
+//         if (++led_cnt >= 100) { // Blinks orange LD3 every 0.5s while TIM2 is alive
+//             HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_9);
+//             led_cnt = 0;
+//         }
+//         float acc_angle = Accel_GetAngle();
+//         float gyro_rate_y = Gyro_GetRateY();
+//         float tilt_angle = SensorFusion_Update(acc_angle, gyro_rate_y, DT);
+
+//         float output = PID_Compute(&balance_pid, tilt_angle, DT);
+//         Motor_SetOutput(output);
+
+//         shared_acc_angle = acc_angle;
+//         shared_tilt_angle = tilt_angle;
+//         shared_pid_output = output;
+
+//         uart_counter++;
+//         if (uart_counter >= 10) { // 200 Hz / 10 = 20 Hz UART output
+//             display_flag = 1;
+//             uart_counter = 0;
+//         }
+//     }
+// }
+
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     if (htim->Instance == TIM2) {
         static uint16_t uart_counter = 0;
         static uint16_t led_cnt = 0;
-        if (++led_cnt >= 100) { // Blinks orange LD3 every 0.5s while TIM2 is alive
+        if (++led_cnt >= 100) {
             HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_9);
             led_cnt = 0;
         }
@@ -97,20 +125,27 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
         float gyro_rate_y = Gyro_GetRateY();
         float tilt_angle = SensorFusion_Update(acc_angle, gyro_rate_y, DT);
 
-        float output = PID_Compute(&balance_pid, tilt_angle, DT);
-        Motor_SetOutput(output);
+        float output = 0.0f;
+        if (fabsf(tilt_angle) > 35.0f) {      // fallen: cut motors, clear integral
+            motors_stop();
+            PID_Reset(&balance_pid);
+        } else {
+            output = PID_Compute(&balance_pid, tilt_angle, DT);
+            Motor_SetOutput(output);
+        }
 
         shared_acc_angle = acc_angle;
         shared_tilt_angle = tilt_angle;
         shared_pid_output = output;
 
         uart_counter++;
-        if (uart_counter >= 10) { // 200 Hz / 10 = 20 Hz UART output
+        if (uart_counter >= 10) {
             display_flag = 1;
             uart_counter = 0;
         }
     }
 }
+
 /* USER CODE END 0 */
 
 /**
@@ -122,12 +157,15 @@ int main(void)
 
   /* USER CODE BEGIN 1 */
 
+
+
   /* USER CODE END 1 */
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
   /* MCU Configuration--------------------------------------------------------*/
 
   /* Reset of all peripherals, Initi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              alizes the Flash interface and the Systick. */
-   HAL_Init();
+
+  HAL_Init();
 
   /* USER CODE BEGIN Init */
 
@@ -155,10 +193,12 @@ int main(void)
   SensorFusion_Calibrate();
 
   // Proportional-only controller (Kp = 45.0, Ki = 0.0, Kd = 0.0)
-  PID_Init(&balance_pid, 65.0f, 35.0f, 7.0f, 0.0f, 200.0f, (float)MOTOR_MAX_PWM);
+  PID_Init(&balance_pid, 70.0f, 0.0f, 3.0f, 0.0f, 30.0f, (float)MOTOR_MAX_PWM);
 
   Motor_Init();
     // Motor_SetOutput(1200.0f);
+
+
   HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
 
