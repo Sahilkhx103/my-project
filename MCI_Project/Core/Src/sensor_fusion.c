@@ -14,7 +14,7 @@ void SensorFusion_Calibrate(void) {
     for (int i = 0; i < num_samples; i++) {
         acc_angle_sum += Accel_ReadRawAngle();
         gyro_sum += Gyro_ReadRawRateY();
-        HAL_Delay(5);
+        // HAL_Delay(5);
     }
 
     Accel_SetOffset(acc_angle_sum / (float)num_samples);

@@ -2,21 +2,22 @@
 #include <math.h>
 
 extern TIM_HandleTypeDef htim4;
-// #define MOTOR_MIN_PWM 0U
+#define MOTOR_MIN_PWM 0U
 
-#define MOTOR_START_PWM 160U   // measured 130 no-load, +margin for ground friction
 
-void Motor_SetOutput(float u) {
-    float mag = fabsf(u);
-    if (mag < 20.0f) { motors_stop(); return; }
-    if (mag > MOTOR_MAX_PWM) mag = MOTOR_MAX_PWM;
+// #define MOTOR_START_PWM 160U   // measured 130 no-load, +margin for ground friction
 
-    uint16_t duty = (uint16_t)(MOTOR_START_PWM +
-        mag * (MOTOR_MAX_PWM - MOTOR_START_PWM) / (float)MOTOR_MAX_PWM);
+// void Motor_SetOutput(float u) {
+//     float mag = fabsf(u);
+//     if (mag < 20.0f) { motors_stop(); return; }
+//     if (mag > MOTOR_MAX_PWM) mag = MOTOR_MAX_PWM;
 
-    if (u > 0) { right_mf(duty); left_mf(duty); }
-    else       { right_mr(duty); left_mr(duty); }
-}
+//     uint16_t duty = (uint16_t)(MOTOR_START_PWM +
+//         mag * (MOTOR_MAX_PWM - MOTOR_START_PWM) / (float)MOTOR_MAX_PWM);
+
+//     if (u > 0) { right_mf(duty); left_mf(duty); }
+//     else       { right_mr(duty); left_mr(duty); }
+// }
 
 void Motor_Init(void) {
     HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_1);
@@ -59,22 +60,22 @@ void motors_stop(void) {
     __HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_2, 0);
 }
 
-// void Motor_SetOutput(float control_signal) {
-//     uint32_t pwm_duty = (uint32_t)fabsf(control_signal);
-//     if (pwm_duty > MOTOR_MAX_PWM) {
-//         pwm_duty = MOTOR_MAX_PWM;
-//     }
-//     if (pwm_duty < MOTOR_MIN_PWM) {
-//         pwm_duty = MOTOR_MIN_PWM;
-//     }
+void Motor_SetOutput(float control_signal) {
+    uint32_t pwm_duty = (uint32_t)fabsf(control_signal);
+    if (pwm_duty > MOTOR_MAX_PWM) {
+        pwm_duty = MOTOR_MAX_PWM;
+    }
+    if (pwm_duty < MOTOR_MIN_PWM) {
+        pwm_duty = MOTOR_MIN_PWM;
+    }
 
-//     if (control_signal > 15.0f) {
-//         right_mf((uint16_t)pwm_duty);
-//         left_mf((uint16_t)pwm_duty);
-//     } else if (control_signal < -15.0f) {
-//         right_mr((uint16_t)pwm_duty);
-//         left_mr((uint16_t)pwm_duty);
-//     } else {
-//         motors_stop();
-//     }
-// }
+    if (control_signal > 5.0f) {
+        right_mf((uint16_t)pwm_duty);
+        left_mf((uint16_t)pwm_duty);
+    } else if (control_signal < -5.0f) {
+        right_mr((uint16_t)pwm_duty);
+        left_mr((uint16_t)pwm_duty);
+    } else {
+        motors_stop();
+    }
+}

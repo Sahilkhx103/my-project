@@ -75,6 +75,8 @@ void Error_Handler(void);
 #define OSC_IN_GPIO_Port GPIOF
 #define OSC_OUT_Pin GPIO_PIN_1
 #define OSC_OUT_GPIO_Port GPIOF
+#define AIN1_Pin GPIO_PIN_0
+#define AIN1_GPIO_Port GPIOC
 #define AIN2_Pin GPIO_PIN_1
 #define AIN2_GPIO_Port GPIOC
 #define BIN1_Pin GPIO_PIN_2
