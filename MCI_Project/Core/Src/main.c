@@ -156,19 +156,34 @@ int main(void)
   MX_USB_PCD_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
-  Accel_Init();
-  Gyro_Init();
-  HAL_Delay(200);
-  SensorFusion_Calibrate();
+  
 
-  // Proportional-only controller (Kp = 45.0, Ki = 0.0, Kd = 0.0)
-  PID_Init(&balance_pid, 95.0f, 0.0f, 3.6f, 0.0f, 30.0f, (float)MOTOR_MAX_PWM);
+// Initialize motors and keep them stopped
+Motor_Init();
+motors_stop();
 
-  Motor_Init();
-    // Motor_SetOutput(1200.0f);
+// Initialize sensors
+Accel_Init();
+Gyro_Init();
 
+// Allow sensors to settle
+HAL_Delay(200);
 
-  HAL_TIM_Base_Start_IT(&htim2);
+// Calibrate sensors for 2 seconds
+SensorFusion_Calibrate();
+
+// Initialize PID controller
+PID_Init(&balance_pid,
+         120.0f,                 // Kp
+         0.0f,                  // Ki
+         3.6f,                  // Kd
+         0.0f,                  // Setpoint
+         30.0f,                 // Integral limit
+         (float)MOTOR_MAX_PWM);
+
+// Start balancing only after calibration
+HAL_TIM_Base_Start_IT(&htim2);
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
