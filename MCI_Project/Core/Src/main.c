@@ -61,6 +61,7 @@ PCD_HandleTypeDef hpcd_USB_FS;
 /* USER CODE BEGIN PV */
 volatile uint8_t robot_armed = 0;
 volatile uint8_t fall_detected = 0;
+volatile uint8_t sensor_fault = 0;
 volatile uint32_t loop_count = 0;
 
 volatile uint32_t loop_exec_cycles = 0;
@@ -137,9 +138,27 @@ previous_start = start_cycles;
             HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_9);
             led_cnt = 0;
         }
-        float acc_angle = Accel_GetAngle();
-        float gyro_rate_y = Gyro_GetRateY();
-        // Monitor peak angular velocity
+        
+float acc_angle = Accel_GetAngle();
+float gyro_rate_y = NAN;
+
+// Check accelerometer before reading gyroscope
+if (!isfinite(acc_angle)) {
+
+    sensor_fault = 1;
+    motors_stop();
+
+} else {
+
+    gyro_rate_y = Gyro_GetRateY();
+
+    if (!isfinite(gyro_rate_y)) {
+
+        sensor_fault = 1;
+        motors_stop();
+    }
+}
+
         float abs_rate = fabsf(gyro_rate_y);
 
 if (abs_rate > gyro_peak_rate) {
@@ -165,7 +184,7 @@ if (!isfinite(tilt_angle) ||
 }
 
 // Disable balancing after a fall
-if (fall_detected) {
+if (fall_detected || sensor_fault) {
     motors_stop();
     PID_Reset(&balance_pid);
 } else {

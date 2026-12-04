@@ -1,4 +1,5 @@
 #include "gyroscope.h"
+#include <math.h>
 
 extern SPI_HandleTypeDef hspi1;
 
@@ -7,6 +8,8 @@ volatile uint8_t gyro_who_am_i = 0;
 volatile uint8_t gyro_ctrl_reg1 = 0;
 volatile uint8_t gyro_ctrl_reg4 = 0;
 volatile uint8_t gyro_ctrl_reg5 = 0;
+volatile uint32_t gyro_read_errors = 0;
+volatile uint8_t gyro_last_status = 0;
 
 volatile uint32_t gyro_register_errors = 0;
 
@@ -82,16 +85,35 @@ if (status != HAL_OK) {
 }
 
 
+
 float Gyro_ReadRawRateY(void) {
+
     uint8_t gyro_tx[3] = {0xEA, 0x00, 0x00};
     uint8_t gyro_rx[3] = {0};
 
-    HAL_GPIO_WritePin(GPIOE, GPIO_PIN_3, GPIO_PIN_RESET);
-    HAL_SPI_TransmitReceive(&hspi1, gyro_tx, gyro_rx, 3, 100);
-    HAL_GPIO_WritePin(GPIOE, GPIO_PIN_3, GPIO_PIN_SET);
+    // Select gyroscope
+    HAL_GPIO_WritePin(GPIOE, GPIO_PIN_3,
+                      GPIO_PIN_RESET);
 
-    int16_t raw_gyro_y = (int16_t)((gyro_rx[2] << 8) | gyro_rx[1]);
+    HAL_StatusTypeDef status =
+        HAL_SPI_TransmitReceive(&hspi1,
+                                gyro_tx,
+                                gyro_rx,
+                                3, 2);
 
+    HAL_GPIO_WritePin(GPIOE, GPIO_PIN_3,
+                      GPIO_PIN_SET);
+    gyro_last_status = (uint8_t)status;
+
+    if (status != HAL_OK) {
+        gyro_read_errors++;
+        return NAN;
+    }
+
+    int16_t raw_gyro_y = (int16_t)(
+        (gyro_rx[2] << 8) | gyro_rx[1]);
+
+    // Preserve verified direction and sensitivity
     return -(float)raw_gyro_y * 0.0175f;
 }
 

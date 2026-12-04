@@ -5,6 +5,8 @@ extern I2C_HandleTypeDef hi2c1;
 
 static float acc_angle_offset = 0.0f;
 static float acc_magnitude_raw = 0.0f;
+volatile uint32_t acc_read_errors = 0;
+volatile uint8_t acc_last_status = 0;
 
 void Accel_Init(void) {
     uint8_t accel_init_data[2] = {0x20, 0x77};
@@ -16,15 +18,23 @@ float Accel_ReadRawAngle(void) {
 
     uint8_t accel_rx[6];
 
-    if (HAL_I2C_Mem_Read(&hi2c1,
-                         (uint16_t)(0x19 << 1),
-                         (0x28 | 0x80),
-                         I2C_MEMADD_SIZE_8BIT,
-                         accel_rx, 6, 100) != HAL_OK) {
+    
+HAL_StatusTypeDef status =
+    HAL_I2C_Mem_Read(&hi2c1,
+                     (uint16_t)(0x19 << 1),
+                     (0x28 | 0x80),
+                     I2C_MEMADD_SIZE_8BIT,
+                     accel_rx, 6, 2);
+acc_last_status = (uint8_t)status;
 
-        acc_magnitude_raw = NAN;
-        return NAN;
-    }
+if (status != HAL_OK) {
+
+    acc_read_errors++;
+
+    acc_magnitude_raw = NAN;
+
+    return NAN;
+}
 
     int16_t raw_acc_x = (int16_t)(
         (accel_rx[1] << 8) | accel_rx[0]);
