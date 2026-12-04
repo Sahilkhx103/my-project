@@ -3,7 +3,7 @@
 
 extern TIM_HandleTypeDef htim4;
 #define MOTOR_MIN_PWM_R 100U
-#define MOTOR_MIN_PWM_L 200U
+#define MOTOR_MIN_PWM_L 170U
 
 
 // #define MOTOR_START_PWM 160U   // measured 130 no-load, +margin for ground friction

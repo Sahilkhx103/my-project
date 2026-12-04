@@ -78,7 +78,8 @@ static void MX_TIM2_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-#define DT 0.005f        // 200 Hz fixed control loop (5 ms)
+#define DT 0.005f      
+#define FALL_ANGLE 35.0f  // 200 Hz fixed control loop (5 ms)
 
 PID_Controller balance_pid;
 
@@ -103,9 +104,28 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
         shared_gyro_rate = gyro_rate_y;
         shared_gyro_angle += gyro_rate_y * DT;
 
-        float output = PID_Compute(&balance_pid, tilt_angle,
-                           gyro_rate_y, DT);
-        Motor_SetOutput(output);
+        
+float output = 0.0f;
+
+// Detect excessive tilt or invalid sensor values
+if (!isfinite(tilt_angle) ||
+    !isfinite(gyro_rate_y) ||
+    fabsf(tilt_angle) >= FALL_ANGLE) {
+
+    fall_detected = 1;
+}
+
+// Disable balancing after a fall
+if (fall_detected) {
+    motors_stop();
+    PID_Reset(&balance_pid);
+} else {
+    output = PID_Compute(&balance_pid, tilt_angle,
+                         gyro_rate_y, DT);
+
+    Motor_SetOutput(output);
+}
+
         
 
         shared_acc_angle = acc_angle;
