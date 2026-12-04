@@ -103,7 +103,8 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
         shared_gyro_rate = gyro_rate_y;
         shared_gyro_angle += gyro_rate_y * DT;
 
-        float output = PID_Compute(&balance_pid, tilt_angle, DT);
+        float output = PID_Compute(&balance_pid, tilt_angle,
+                           gyro_rate_y, DT);
         Motor_SetOutput(output);
         
 
