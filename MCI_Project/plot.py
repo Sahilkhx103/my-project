@@ -3,12 +3,16 @@ import matplotlib.pyplot as plt
 from drawnow import *
 
 # === Setup Serial ===
-imuData = serial.Serial('/dev/ttyACM0', 115200)
+import sys
+
+port = sys.argv[1] if len(sys.argv) > 1 else "COM4"
+imuData = serial.Serial(port, 115200, timeout=0.2)
 imuData.reset_input_buffer()  # Discard stale bytes buffered before launch
 plt.ion()
 
 accAngles = []
 filteredAngles = []
+
 pidOutputs = []
 time_s = []
 cnt = 0.0

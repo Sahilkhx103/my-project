@@ -1,0 +1,63 @@
+
+# Python virtual environments
+.venv/
+venv/
+env/
+ENV/
+plotting_env/
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# VS Code and editor configurations
+.vscode/
+.clangd
+.idea/
+.history/
+
+# Build directories
+build/
+Debug/
+Release/
+cmake-build-*/
+CMakeFiles/
+
+# CMake and Ninja generated files
+CMakeCache.txt
+compile_commands.json
+.ninja_log
+.ninja_deps
+
+# Compiled firmware and object files
+*.o
+*.obj
+*.elf
+*.map
+*.d
+
+# Temporary files and caches
+mx.scratch/
+pip_temp/
+matplotlib_cache/
+.cache/
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local environment variables
+.env
+.env.local
