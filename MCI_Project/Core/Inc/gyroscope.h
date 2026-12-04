@@ -3,7 +3,7 @@
 
 #include "main.h"
 
-void Gyro_Init(void);
+uint8_t Gyro_Init(void);
 float Gyro_ReadRawRateY(void);
 void Gyro_SetOffset(float offset);
 float Gyro_GetRateY(void);

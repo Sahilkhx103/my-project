@@ -62,6 +62,7 @@ PCD_HandleTypeDef hpcd_USB_FS;
 volatile uint8_t robot_armed = 0;
 volatile uint8_t fall_detected = 0;
 volatile uint8_t sensor_fault = 0;
+volatile uint8_t timing_fault = 0;
 volatile uint32_t loop_count = 0;
 
 volatile uint32_t loop_exec_cycles = 0;
@@ -75,6 +76,8 @@ volatile uint32_t loop_overrun_count = 0;
 volatile uint32_t loop_late_count = 0;
 volatile float gyro_peak_rate = 0.0f;
 volatile uint32_t gyro_near_limit_count = 0;
+volatile uint8_t startup_fault = 0;
+volatile uint8_t startup_ready = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -184,15 +187,32 @@ if (!isfinite(tilt_angle) ||
 }
 
 // Disable balancing after a fall
-if (fall_detected || sensor_fault) {
+
+if (fall_detected || sensor_fault || timing_fault) {
+
     motors_stop();
     PID_Reset(&balance_pid);
+
 } else {
+
     output = PID_Compute(&balance_pid, tilt_angle,
                          gyro_rate_y, DT);
 
-    Motor_SetOutput(output);
+    // Reject outdated motor commands
+    if ((DWT->CYCCNT - start_cycles) >= 240000U) {
+
+        timing_fault = 1;
+        output = 0.0f;
+
+        motors_stop();
+        PID_Reset(&balance_pid);
+
+    } else {
+
+        Motor_SetOutput(output);
+    }
 }
+
 
         
 
@@ -215,7 +235,15 @@ if (loop_exec_cycles > loop_max_exec_cycles) {
 
 // Check whether execution exceeded the 5 ms budget
 if (loop_exec_cycles >= 240000U) {
+
     loop_overrun_count++;
+
+    timing_fault = 1;
+
+    motors_stop();
+    PID_Reset(&balance_pid);
+
+    shared_pid_output = 0.0f;
 }
 
 loop_count++;
@@ -275,15 +303,28 @@ HAL_NVIC_SetPriority(USART1_IRQn, 2, 0);
 Motor_Init();
 motors_stop();
 
-// Initialize sensors
-Accel_Init();
-Gyro_Init();
 
-// Allow sensors to settle
-HAL_Delay(200);
+// Initialize and verify accelerometer
+if (!Accel_Init()) {
 
-// Calibrate sensors for 2 seconds
-SensorFusion_Calibrate();
+    startup_fault = 1;
+
+} else if (!Gyro_Init()) {
+
+    startup_fault = 2;
+
+} else {
+
+    // Allow sensors to settle
+    HAL_Delay(200);
+
+    // Verify calibration
+    if (!SensorFusion_Calibrate()) {
+
+        startup_fault = 3;
+    }
+}
+
 
 // Initialize PID controller
 PID_Init(&balance_pid,
@@ -300,7 +341,28 @@ DWT->CYCCNT = 0;
 
 DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 
-HAL_TIM_Base_Start_IT(&htim2);
+
+// Start balancing only if all startup checks pass
+if (startup_fault == 0U) {
+
+    if (HAL_TIM_Base_Start_IT(&htim2) == HAL_OK) {
+
+        startup_ready = 1;
+
+    } else {
+
+        startup_fault = 4;
+    }
+}
+
+// Keep motors stopped if startup failed
+if (startup_fault != 0U) {
+
+    startup_ready = 0;
+    sensor_fault = 1;
+
+    motors_stop();
+}
 
   /* USER CODE END 2 */
 

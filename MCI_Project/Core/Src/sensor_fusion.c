@@ -16,14 +16,20 @@ volatile uint8_t shared_acc_rejected = 0;
 volatile uint32_t acc_rejection_count = 0;
 volatile float acc_min_g = 1.0f;
 volatile float acc_max_g = 1.0f;
+volatile uint8_t calibration_ok = 0;
+volatile uint32_t calibration_valid_samples = 0;
+volatile uint32_t calibration_invalid_samples = 0;
 
-void SensorFusion_Calibrate(void) {
+
+uint8_t SensorFusion_Calibrate(void) {
 
     float gyro_sum = 0.0f;
     float acc_angle_sum = 0.0f;
     float acc_magnitude_sum = 0.0f;
 
-    uint32_t num_samples = 0;
+    calibration_ok = 0;
+    calibration_valid_samples = 0;
+    calibration_invalid_samples = 0;
 
     acc_reference = 0.0f;
 
@@ -38,7 +44,6 @@ void SensorFusion_Calibrate(void) {
         float magnitude = Accel_GetMagnitudeRaw();
         float rate = Gyro_ReadRawRateY();
 
-        // Only accumulate valid readings
         if (isfinite(angle) &&
             isfinite(magnitude) &&
             isfinite(rate) &&
@@ -48,24 +53,32 @@ void SensorFusion_Calibrate(void) {
             acc_magnitude_sum += magnitude;
             gyro_sum += rate;
 
-            num_samples++;
+            calibration_valid_samples++;
+
+        } else {
+
+            calibration_invalid_samples++;
         }
 
         HAL_Delay(5);
     }
 
-    // Require enough valid calibration samples
-    if (num_samples >= 100U) {
+    // Require sufficient samples and no invalid readings
+    if (calibration_valid_samples >= 100U &&
+        calibration_invalid_samples == 0U) {
 
-        Accel_SetOffset(
-            acc_angle_sum / (float)num_samples);
+        float n = (float)calibration_valid_samples;
 
-        Gyro_SetOffset(
-            gyro_sum / (float)num_samples);
+        Accel_SetOffset(acc_angle_sum / n);
+        Gyro_SetOffset(gyro_sum / n);
 
-        // Stationary acceleration reference
-        acc_reference =
-            acc_magnitude_sum / (float)num_samples;
+        acc_reference = acc_magnitude_sum / n;
+
+        if (isfinite(acc_reference) &&
+            acc_reference > 0.0f) {
+
+            calibration_ok = 1;
+        }
     }
 
     current_angle = 0.0f;
@@ -75,8 +88,9 @@ void SensorFusion_Calibrate(void) {
 
     // Blue LED OFF
     HAL_GPIO_WritePin(GPIOE, GPIO_PIN_8, GPIO_PIN_RESET);
-}
 
+    return calibration_ok;
+}
 
 float SensorFusion_Update(float acc_angle,
                           float gyro_rate_y,

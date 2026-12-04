@@ -3,7 +3,7 @@
 
 #include "main.h"
 
-void SensorFusion_Calibrate(void);
+uint8_t SensorFusion_Calibrate(void);
 float SensorFusion_Update(float acc_angle, float gyro_rate_y, float dt);
 void SensorFusion_Reset(void);
 

@@ -7,10 +7,54 @@ static float acc_angle_offset = 0.0f;
 static float acc_magnitude_raw = 0.0f;
 volatile uint32_t acc_read_errors = 0;
 volatile uint8_t acc_last_status = 0;
+volatile uint8_t acc_init_status = 0;
+volatile uint8_t acc_ctrl_reg1 = 0;
+volatile uint8_t acc_init_ok = 0;
 
-void Accel_Init(void) {
+
+uint8_t Accel_Init(void) {
+
     uint8_t accel_init_data[2] = {0x20, 0x77};
-    HAL_I2C_Master_Transmit(&hi2c1, (uint16_t)(0x19 << 1), accel_init_data, 2, 100);
+
+    acc_init_ok = 0;
+
+    HAL_StatusTypeDef status =
+        HAL_I2C_Master_Transmit(
+            &hi2c1,
+            (uint16_t)(0x19 << 1),
+            accel_init_data,
+            2, 100);
+
+    acc_init_status = (uint8_t)status;
+
+    if (status != HAL_OK) {
+        return 0;
+    }
+
+    // Read back accelerometer configuration
+    uint8_t reg_value = 0;
+
+    status = HAL_I2C_Mem_Read(
+        &hi2c1,
+        (uint16_t)(0x19 << 1),
+        0x20,
+        I2C_MEMADD_SIZE_8BIT,
+        &reg_value,
+        1, 100);
+
+    acc_init_status = (uint8_t)status;
+    acc_ctrl_reg1 = reg_value;
+
+    // Verify configuration
+    if (status != HAL_OK ||
+        acc_ctrl_reg1 != 0x77U) {
+
+        return 0;
+    }
+
+    acc_init_ok = 1;
+
+    return 1;
 }
 
 

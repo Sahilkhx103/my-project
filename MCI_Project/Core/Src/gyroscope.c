@@ -10,6 +10,7 @@ volatile uint8_t gyro_ctrl_reg4 = 0;
 volatile uint8_t gyro_ctrl_reg5 = 0;
 volatile uint32_t gyro_read_errors = 0;
 volatile uint8_t gyro_last_status = 0;
+volatile uint8_t gyro_init_ok = 0;
 
 volatile uint32_t gyro_register_errors = 0;
 
@@ -40,7 +41,7 @@ static uint8_t Gyro_ReadRegister(uint8_t reg) {
 }
 
 
-void Gyro_Init(void) {
+uint8_t Gyro_Init(void) {
 
     uint8_t gyro_init_tx[2] = {0x20, 0xCF};
 
@@ -82,6 +83,23 @@ if (status != HAL_OK) {
     gyro_ctrl_reg1 = Gyro_ReadRegister(0x20);
     gyro_ctrl_reg4 = Gyro_ReadRegister(0x23);
     gyro_ctrl_reg5 = Gyro_ReadRegister(0x24);
+
+    // Verify gyroscope initialization
+    gyro_init_ok = 0;
+
+    if (gyro_register_errors != 0U ||
+        gyro_who_am_i  != 0xD3U ||
+        gyro_ctrl_reg1 != 0xCFU ||
+        gyro_ctrl_reg4 != 0x90U ||
+        gyro_ctrl_reg5 != 0x00U) {
+
+        return 0;
+    }
+
+    gyro_init_ok = 1;
+
+    return 1;
+
 }
 
 

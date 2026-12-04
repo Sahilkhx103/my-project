@@ -3,7 +3,7 @@
 
 #include "main.h"
 
-void Accel_Init(void);
+uint8_t Accel_Init(void);
 float Accel_ReadRawAngle(void);
 void Accel_SetOffset(float offset);
 float Accel_GetAngle(void);
