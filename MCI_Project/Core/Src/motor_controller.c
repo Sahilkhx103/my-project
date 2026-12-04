@@ -2,7 +2,8 @@
 #include <math.h>
 
 extern TIM_HandleTypeDef htim4;
-#define MOTOR_MIN_PWM 0U
+#define MOTOR_MIN_PWM_R 100U
+#define MOTOR_MIN_PWM_L 200U
 
 
 // #define MOTOR_START_PWM 160U   // measured 130 no-load, +margin for ground friction
@@ -60,22 +61,41 @@ void motors_stop(void) {
     __HAL_TIM_SET_COMPARE(&htim4, TIM_CHANNEL_2, 0);
 }
 
+
 void Motor_SetOutput(float control_signal) {
-    uint32_t pwm_duty = (uint32_t)fabsf(control_signal);
-    if (pwm_duty > MOTOR_MAX_PWM) {
-        pwm_duty = MOTOR_MAX_PWM;
-    }
-    if (pwm_duty < MOTOR_MIN_PWM) {
-        pwm_duty = MOTOR_MIN_PWM;
+
+    float mag = fabsf(control_signal);
+
+    // Stop motors for very small corrections
+    if (mag <= 5.0f) {
+        motors_stop();
+        return;
     }
 
-    if (control_signal > 5.0f) {
-        right_mf((uint16_t)pwm_duty);
-        left_mf((uint16_t)pwm_duty);
-    } else if (control_signal < -5.0f) {
-        right_mr((uint16_t)pwm_duty);
-        left_mr((uint16_t)pwm_duty);
+    // Limit PID output
+    if (mag > MOTOR_MAX_PWM) {
+        mag = MOTOR_MAX_PWM;
+    }
+
+    // Individual motor friction compensation
+    uint16_t pwm_right = (uint16_t)(
+        MOTOR_MIN_PWM_R +
+        mag * (MOTOR_MAX_PWM - MOTOR_MIN_PWM_R)
+        / (float)MOTOR_MAX_PWM
+    );
+
+    uint16_t pwm_left = (uint16_t)(
+        MOTOR_MIN_PWM_L +
+        mag * (MOTOR_MAX_PWM - MOTOR_MIN_PWM_L)
+        / (float)MOTOR_MAX_PWM
+    );
+
+    // Preserve existing motor directions
+    if (control_signal > 0.0f) {
+        right_mf(pwm_right);
+        left_mf(pwm_left);
     } else {
-        motors_stop();
+        right_mr(pwm_right);
+        left_mr(pwm_left);
     }
 }
