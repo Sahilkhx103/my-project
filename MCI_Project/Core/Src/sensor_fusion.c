@@ -4,7 +4,7 @@
 #include "gyroscope.h"
 #include <math.h>
 
-#define FILTER_ALPHA 0.98f
+#define FILTER_ALPHA 0.985f
 #define ACC_G_TOL    0.25f
 
 static float current_angle = 0.0f;

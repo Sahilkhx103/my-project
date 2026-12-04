@@ -96,7 +96,7 @@ static void MX_TIM2_Init(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 #define DT 0.005f      
-#define FALL_ANGLE 35.0f  // 200 Hz fixed control loop (5 ms)
+#define FALL_ANGLE 45.0f  // 200 Hz fixed control loop (5 ms)
 
 PID_Controller balance_pid;
 
@@ -328,11 +328,11 @@ if (!Accel_Init()) {
 
 // Initialize PID controller
 PID_Init(&balance_pid,
-         150.0f,                 // Kp
+         180.0f,                 // Kp
          0.0f,                  // Ki
-         4.5f,                  // Kd
-         0.5f,                  // Setpoint
-         30.0f,                 // Integral limit
+         6.0f,                  // Kd
+         -0.5f,                  // Setpoint
+         50.0f,                 // Integral limit
          (float)MOTOR_MAX_PWM);
 
 CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
