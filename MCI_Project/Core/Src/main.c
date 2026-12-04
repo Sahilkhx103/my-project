@@ -72,6 +72,8 @@ volatile uint32_t loop_max_period_cycles = 0;
 
 volatile uint32_t loop_overrun_count = 0;
 volatile uint32_t loop_late_count = 0;
+volatile float gyro_peak_rate = 0.0f;
+volatile uint32_t gyro_near_limit_count = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -137,6 +139,16 @@ previous_start = start_cycles;
         }
         float acc_angle = Accel_GetAngle();
         float gyro_rate_y = Gyro_GetRateY();
+        // Monitor peak angular velocity
+        float abs_rate = fabsf(gyro_rate_y);
+
+if (abs_rate > gyro_peak_rate) {
+    gyro_peak_rate = abs_rate;
+}
+
+if (abs_rate >= 470.0f) {
+    gyro_near_limit_count++;
+}
         float tilt_angle = SensorFusion_Update(acc_angle, gyro_rate_y, DT);
         shared_gyro_rate = gyro_rate_y;
         shared_gyro_angle += gyro_rate_y * DT;
