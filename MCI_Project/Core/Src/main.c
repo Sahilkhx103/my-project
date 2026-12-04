@@ -61,6 +61,17 @@ PCD_HandleTypeDef hpcd_USB_FS;
 /* USER CODE BEGIN PV */
 volatile uint8_t robot_armed = 0;
 volatile uint8_t fall_detected = 0;
+volatile uint32_t loop_count = 0;
+
+volatile uint32_t loop_exec_cycles = 0;
+volatile uint32_t loop_max_exec_cycles = 0;
+
+volatile uint32_t loop_period_cycles = 0;
+volatile uint32_t loop_min_period_cycles = 0xFFFFFFFFU;
+volatile uint32_t loop_max_period_cycles = 0;
+
+volatile uint32_t loop_overrun_count = 0;
+volatile uint32_t loop_late_count = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -92,6 +103,32 @@ volatile uint8_t display_flag = 0;
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     if (htim->Instance == TIM2) {
+
+static uint32_t previous_start = 0;
+
+uint32_t start_cycles = DWT->CYCCNT;
+
+// Measure interval between consecutive iterations
+if (loop_count > 0U) {
+
+    loop_period_cycles = start_cycles - previous_start;
+
+    if (loop_period_cycles < loop_min_period_cycles) {
+        loop_min_period_cycles = loop_period_cycles;
+    }
+
+    if (loop_period_cycles > loop_max_period_cycles) {
+        loop_max_period_cycles = loop_period_cycles;
+    }
+
+    // More than 5% later than expected
+    if (loop_period_cycles > 252000U) {
+        loop_late_count++;
+    }
+}
+
+previous_start = start_cycles;
+
         static uint16_t uart_counter = 0;
         static uint16_t led_cnt = 0;
         if (++led_cnt >= 100) {
@@ -137,6 +174,21 @@ if (fall_detected) {
             display_flag = 1;
             uart_counter = 0;
         }
+
+// Measure control loop execution time
+loop_exec_cycles = DWT->CYCCNT - start_cycles;
+
+if (loop_exec_cycles > loop_max_exec_cycles) {
+    loop_max_exec_cycles = loop_exec_cycles;
+}
+
+// Check whether execution exceeded the 5 ms budget
+if (loop_exec_cycles >= 240000U) {
+    loop_overrun_count++;
+}
+
+loop_count++;
+
     }
 }
 
@@ -180,7 +232,13 @@ int main(void)
   MX_USB_PCD_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
-  
+  // Configure interrupt preemption priorities
+HAL_NVIC_SetPriorityGrouping(NVIC_PRIORITYGROUP_4);
+
+HAL_NVIC_SetPriority(SysTick_IRQn, 0, 0);
+HAL_NVIC_SetPriority(TIM2_IRQn, 1, 0);
+HAL_NVIC_SetPriority(TIM4_IRQn, 2, 0);
+HAL_NVIC_SetPriority(USART1_IRQn, 2, 0);
 
 // Initialize motors and keep them stopped
 Motor_Init();
@@ -200,12 +258,17 @@ SensorFusion_Calibrate();
 PID_Init(&balance_pid,
          150.0f,                 // Kp
          0.0f,                  // Ki
-         5.5f,                  // Kd
-         0.0f,                  // Setpoint
+         4.5f,                  // Kd
+         0.5f,                  // Setpoint
          30.0f,                 // Integral limit
          (float)MOTOR_MAX_PWM);
 
-// Start balancing only after calibration
+CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+
+DWT->CYCCNT = 0;
+
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+
 HAL_TIM_Base_Start_IT(&htim2);
 
   /* USER CODE END 2 */
