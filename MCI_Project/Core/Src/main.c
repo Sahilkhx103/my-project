@@ -200,7 +200,7 @@ SensorFusion_Calibrate();
 PID_Init(&balance_pid,
          150.0f,                 // Kp
          0.0f,                  // Ki
-         3.6f,                  // Kd
+         4.5f,                  // Kd
          0.0f,                  // Setpoint
          30.0f,                 // Integral limit
          (float)MOTOR_MAX_PWM);
