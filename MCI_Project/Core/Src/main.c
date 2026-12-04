@@ -198,7 +198,7 @@ SensorFusion_Calibrate();
 
 // Initialize PID controller
 PID_Init(&balance_pid,
-         120.0f,                 // Kp
+         150.0f,                 // Kp
          0.0f,                  // Ki
          3.6f,                  // Kd
          0.0f,                  // Setpoint
